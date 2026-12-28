@@ -43,6 +43,18 @@ fieldset{border:0;padding:0;margin:18px 0 0}
 legend{font-weight:600;margin-bottom:8px}
 .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
 .note{color:var(--mute);font-size:13px}
+.chemistry{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:8px}
+.chemistry th,.chemistry td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right}
+.chemistry th:first-child,.chemistry td:first-child{text-align:left}
+.chemistry thead{background:#edf2f7;color:var(--navy)}
+.chart-wrap{grid-column:1/-1;min-width:0}
+.stress-chart{width:100%;display:block;overflow:visible;touch-action:pan-y;cursor:crosshair}
+.stress-chart text{font-family:'IBM Plex Sans',system-ui,sans-serif;fill:var(--mute);font-size:11px}
+.stress-chart .curve{fill:none;stroke:var(--arc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.stress-chart .guide{stroke:#64748b;stroke-width:1.2;stroke-dasharray:4 4;pointer-events:none}
+.stress-chart .probe{fill:#fff;stroke:var(--arc);stroke-width:2.5;pointer-events:none}
+.chart-tip{font-size:12px;line-height:1.45;background:#14283f;color:#fff;padding:8px 10px;border-radius:4px;box-shadow:0 4px 14px #14283f33;min-width:170px;pointer-events:none}
+.chart-tip strong{color:#d7eaff}
 @media(max-width:820px){main{grid-template-columns:1fr;padding:16px}header{padding:16px}}
 </style>
 </head>
@@ -415,14 +427,85 @@ $('form').onsubmit = e => {
 };
 
 function curve(x) {
-  const E = x.metal.E * 1000, ey = x.ys / E, eu = Math.max(x.elong / 100, ey * 2);
+  // Engineering stress/strain estimates: strain is dimensionless (m/m), stress is Pa.
+  const E = x.metal.E * 1e9;
+  const ey = x.ys * 1e6 / E;
+  const eu = Math.max(x.elong / 100, ey * 2);
   const pts = [[0, 0]];
-  for (let i = 0; i <= 30; i++) pts.push([ey + (eu - ey) * i / 30, x.ys + (x.uts - x.ys) * Math.sqrt(i / 30)]);
-  const top = x.uts * 1.15, X = s => 60 + 500 * s / eu, Y = s => 260 - 240 * s / top;
-  const ticks = [0, .25, .5, .75, 1].map(f => `<text x="${X(eu * f)}" y="278" text-anchor="middle">${(eu * f * 100).toFixed(0)}</text><text x="52" y="${Y(top * f) + 4}" text-anchor="end">${(top * f).toFixed(0)}</text>`).join('');
-  const box = el('div');
-  box.style.gridColumn = '1 / -1';
-  box.innerHTML = `<h3>Estimated stress–strain curve</h3><svg viewBox="0 0 580 300" role="img" aria-label="Stress strain curve" style="width:100%;font-size:11px"><path d="M60 20V260H560" fill="none" stroke="#5b6775"/><polyline fill="none" stroke="#1f6fb2" stroke-width="2.5" points="${pts.map(([s, t]) => `${X(s)},${Y(t)}`).join(' ')}"/>${ticks}<text x="310" y="296" text-anchor="middle">Strain (%)</text><text transform="translate(12 140) rotate(-90)" text-anchor="middle">Stress (MPa)</text></svg><p class="note">Illustrative shape up to peak stress, built from yield, tensile strength, stiffness and ${x.fromModel ? 'the model’s' : 'an assumed'} ${x.elong}% elongation. It is not a test result.</p>`;
+  for (let i = 0; i <= 60; i++) {
+    const f = i / 60;
+    pts.push([ey + (eu - ey) * f, (x.ys + (x.uts - x.ys) * Math.sqrt(f)) * 1e6]);
+  }
+  const W = 680, H = 360, L = 76, R = 24, T = 24, B = 66;
+  const xmax = eu * 1.08, ymax = x.uts * 1e6 * 1.15;
+  const X = strain => L + (W - L - R) * strain / xmax;
+  const Y = stress => T + (H - T - B) * (1 - stress / ymax);
+  const pathData = pts.map(([s, t], i) => `${i ? 'L' : 'M'} ${X(s).toFixed(2)} ${Y(t).toFixed(2)}`).join(' ');
+  const xTicks = [0, .25, .5, .75, 1].map(f => {
+    const value = xmax * f, px = X(value);
+    return `<line x1="${px}" y1="${H-B}" x2="${px}" y2="${H-B+5}" stroke="#5b6775"/><text x="${px}" y="${H-B+21}" text-anchor="middle">${(value*100).toFixed(1)}%</text>`;
+  }).join('');
+  const yTicks = [0, .25, .5, .75, 1].map(f => {
+    const value = ymax * f, py = Y(value);
+    return `<line x1="${L-5}" y1="${py}" x2="${L}" y2="${py}" stroke="#5b6775"/><text x="${L-9}" y="${py+4}" text-anchor="end">${(value/1e6).toFixed(0)}</text>`;
+  }).join('');
+
+  const box = el('div', { className: 'chart-wrap' });
+  const heading = el('h3', { textContent: 'Predicted stress–strain curve' });
+  const note = el('p', { className: 'note', textContent:
+    `Illustrative curve estimated from yield strength, tensile strength, stiffness and ${x.fromModel ? 'the model’s' : 'an assumed'} ${x.elong}% elongation. This is not an experimentally measured tensile-test curve. Move or touch along the blue line to inspect values.` });
+  const holder = el('div');
+  holder.style.position = 'relative';
+  const tip = el('div', { className: 'chart-tip', hidden: true, role: 'status' });
+  tip.style.position = 'absolute'; tip.style.zIndex = '2';
+  holder.innerHTML = `<svg class="stress-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Interactive predicted stress strain curve. Horizontal axis is strain in percent and vertical axis is stress in megapascals.">
+    <path d="M${L} ${T}V${H-B}H${W-R}" fill="none" stroke="#5b6775" stroke-width="1.2"/>
+    ${xTicks}${yTicks}
+    <text x="${(L+W-R)/2}" y="${H-12}" text-anchor="middle">Strain (%)</text>
+    <text transform="translate(17 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">Stress (MPa)</text>
+    <path class="guide" id="vGuide" d="" opacity="0"/><path class="guide" id="hGuide" d="" opacity="0"/>
+    <path class="curve" id="stressCurve" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" d="${pathData}"/>
+    <circle class="probe" id="probe" r="5" cx="${L}" cy="${H-B}" opacity="0"/>
+  </svg>`;
+  holder.append(tip);
+  box.append(heading, holder, note);
+  const svg = holder.querySelector('svg');
+  const curvePath = svg.querySelector('#stressCurve');
+  const vGuide = svg.querySelector('#vGuide'), hGuide = svg.querySelector('#hGuide');
+  const probe = svg.querySelector('#probe');
+
+  requestAnimationFrame(() => {
+    curvePath.style.transition = 'stroke-dashoffset 1.7s cubic-bezier(.2,.7,.2,1)';
+    curvePath.style.strokeDashoffset = '0';
+  });
+
+  function inspect(event) {
+    const rect = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+    const px = (event.clientX - rect.left) * vb.width / rect.width;
+    const targetX = Math.max(L, Math.min(W-R, px));
+    const strainAtPointer = (targetX - L) / (W-L-R) * xmax;
+    let nearest = pts[0], best = Infinity;
+    for (const point of pts) {
+      const distance = Math.abs(point[0] - strainAtPointer);
+      if (distance < best) { best = distance; nearest = point; }
+    }
+    const [strain, stress] = nearest, cx = X(strain), cy = Y(stress);
+    vGuide.setAttribute('d', `M${cx} ${cy}V${H-B}`);
+    hGuide.setAttribute('d', `M${L} ${cy}H${cx}`);
+    vGuide.setAttribute('opacity', '1'); hGuide.setAttribute('opacity', '1');
+    probe.setAttribute('cx', cx); probe.setAttribute('cy', cy); probe.setAttribute('opacity', '1');
+    tip.innerHTML = `<strong>Strain:</strong> ${strain.toExponential(4)} m/m<br><strong>Stress:</strong> ${stress.toExponential(4)} Pa`;
+    tip.hidden = false;
+    tip.style.left = `${Math.min(Math.max(8, event.clientX - rect.left + 14), Math.max(8, rect.width - 190))}px`;
+    tip.style.top = `${Math.max(8, Math.min(event.clientY - rect.top - 52, rect.height - 68))}px`;
+  }
+  function clearProbe() {
+    vGuide.setAttribute('opacity', '0'); hGuide.setAttribute('opacity', '0');
+    probe.setAttribute('opacity', '0'); tip.hidden = true;
+  }
+  svg.addEventListener('pointermove', inspect);
+  svg.addEventListener('pointerdown', inspect);
+  svg.addEventListener('pointerleave', clearProbe);
   return box;
 }
 
@@ -435,11 +518,13 @@ function render(runs, v) {
   };
   const words = get => [...new Set(runs.map(get))].join(' to ');
   const mid = runs[1], g = k => x => x.first.bead_and_dilution_geometry[k], t = k => x => x.weld.thermal_and_cooling_regime[k];
-  const listed = Object.keys(mid.metal.comp);
-  const rest = x => Math.max(0, 100 - listed.reduce((s, k) => s + x.metal.comp[k], 0));
-  const comp = listed.filter(k => mid.metal.comp[k] >= .005).sort((a, b) => mid.metal.comp[b] - mid.metal.comp[a])
-    .map(k => [k, span(x => x.metal.comp[k], '%', 2)]);
-  comp.unshift([['steel', 'stainless'].includes(mid.fam) ? 'Balance (mainly Fe)' : 'Balance (unlisted elements)', span(rest, '%', 2)]);
+  const listed = Object.keys(mid.metal.comp).filter(k => known(mid.metal.comp[k]));
+  const total = listed.reduce((s, k) => s + Number(mid.metal.comp[k] || 0), 0);
+  const balance = Math.max(0, 100 - total);
+  const comp = listed.filter(k => Number(mid.metal.comp[k]) > 0)
+    .sort((a, b) => Number(mid.metal.comp[b]) - Number(mid.metal.comp[a]))
+    .map(k => [k, Number(mid.metal.comp[k])]);
+  comp.push([['steel', 'stainless'].includes(mid.fam) ? 'Fe (balance)' : 'Unspecified balance', balance]);
   const groups = [
     ['Overall', [['Quality index', span(x => x.quality, '/ 100')], ['Heat input', span(x => v.eff * x.volt * v.current / v.speed / 1000, 'kJ/mm', 2)]]],
     ['Thermal history', [['Cooling time t8/5', span(t('cooling_time_t_8_5_s'), 's')], ['Cooling rate', span(t('cooling_rate_K_s'), 'K/s')]]],
@@ -450,7 +535,7 @@ function render(runs, v) {
   ];
   const est = [...new Set(runs.flatMap(x => x.est))];
   $('summary').textContent = `Results for ${v.vmin} to ${v.vmax} V.` + (est.length ? ` Rough estimates from handbook rules, not your model: ${est.join(', ')}.` : '') + (runs.some(x => x.forced) ? ' This mix is outside the model’s alloy types, so the nearest steel type was used.' : '') + (runs.some(x => !['carbon_steel', 'austenitic_stainless'].includes(x.weld.material_summary.alloy_class)) ? ' Strength and cracking values for this alloy type are uncalibrated estimates.' : '') + ' Confirm with weld trials.';
-  $('results').replaceChildren(...groups.map(([title, rows]) => {
+  $('results').replaceChildren(...groups.filter(([title]) => !title.startsWith('Weld composition')).map(([title, rows]) => {
     const box = el('div'), dl = el('dl');
     box.append(el('h3', { textContent: title }), dl);
     rows.forEach(([k, val]) => {
@@ -459,7 +544,24 @@ function render(runs, v) {
       dl.append(row);
     });
     return box;
-  }), curve(mid));
+  }));
+
+  const chemistryBox = el('div');
+  chemistryBox.style.gridColumn = '1 / -1';
+  chemistryBox.append(el('h3', { textContent: 'Predicted weld-metal composition — OES-style' }));
+  const chemistryNote = el('p', { className: 'note', textContent:
+    'Elemental values are calculated from the selected base/feed compositions and predicted dilution (midpoint voltage). Values are weight percent (wt.%); Fe is shown as the balance for steel/stainless families. This is a mixture estimate, not a calibrated OES measurement, and does not independently model oxidation, element loss or contamination.' });
+  const table = el('table', { className: 'chemistry' });
+  table.innerHTML = '<thead><tr><th>Element</th><th>Predicted composition (wt.%)</th></tr></thead>';
+  const tbody = el('tbody');
+  comp.forEach(([element, value]) => {
+    const tr = el('tr');
+    tr.append(el('td', { textContent: element }), el('td', { textContent: Number(value).toFixed(3) }));
+    tbody.append(tr);
+  });
+  table.append(tbody);
+  chemistryBox.append(chemistryNote, table);
+  $('results').append(chemistryBox, curve(mid));
 }
 
 combo('feed', 'Feed material');
