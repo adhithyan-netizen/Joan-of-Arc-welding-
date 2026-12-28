@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Joan of Arc Welding | Weld quality prediction</title>
 <link href="https://fonts.cdnfonts.com/css/champagne-limousines" rel="stylesheet">
+<style>
 :root{--ink:#17202b;--mute:#5b6775;--bg:#c2d9d1;--panel:#fff;--line:#d5dbe2;--navy:#14283f;--arc:#1f6fb2;--bad:#a8322d}
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.5 'IBM Plex Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
@@ -60,7 +61,7 @@ legend{font-weight:600;margin-bottom:8px}
 <body>
 <header>
   <h1>Joan of Arc Welding</h1>
-  <p>Weld quality prediction from materials and process parameters</p>
+  <p>Know your weld.</p>
 </header>
 
 <main>
@@ -113,7 +114,7 @@ const PARAMS = [
   ['current','Current','A'], ['vmin','Minimum arc voltage','V'], ['vmax','Maximum arc voltage','V'],
   ['speed','Travel speed','mm/s'], ['wfs','Wire feed rate','mm/s'],
   ['wire','Feed wire diameter','mm'], ['thick','Base plate thickness','mm'],
-  ['gas','Gas flow rate (not used by model)','L/min',true], ['preheat','Preheat temperature','°C',true],
+  ['gas','Gas flow rate','L/min',true], ['preheat','Preheat temperature','°C',true],
   ['eff','Arc efficiency (0 to 1)','–']
 ];
 PARAMS.forEach(([id, label, unit]) => {
