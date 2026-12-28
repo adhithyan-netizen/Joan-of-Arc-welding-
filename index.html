@@ -99,10 +99,10 @@ const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 
 // [id, label, unit, allow zero]
 const PARAMS = [
-  ['current','Current','A'], ['voltage','Arc voltage','V'],
+  ['current','Current','A'], ['vmin','Minimum arc voltage','V'], ['vmax','Maximum arc voltage','V'],
   ['speed','Travel speed','mm/s'], ['wfs','Wire feed rate','mm/s'],
   ['wire','Feed wire diameter','mm'], ['thick','Base plate thickness','mm'],
-  ['gas','Shielding gas flow rate','L/min',true], ['preheat','Preheat temperature','°C',true],
+  ['gas','Gas flow rate (not used by model)','L/min',true], ['preheat','Preheat temperature','°C',true],
   ['eff','Arc efficiency (0 to 1)','–']
 ];
 PARAMS.forEach(([id, label, unit]) => {
@@ -262,6 +262,130 @@ function clearResults() {
 }
 $('params').oninput = clearResults;
 
+/* Extends index.js so every alloy type returns every value.
+   Values added here are screening estimates, not calibrated against weld tests. */
+function extendModel(P) {
+  if (P.extended) return;
+  P.extended = true;
+  const mechanical = P._computeMechanical, defects = P._computeDefects;
+  const classify = P.prototype._classifyAlloy;
+  const clamp = (x, lo = 0, hi = 100) => Math.max(lo, Math.min(hi, x));
+
+  P.prototype._classifyAlloy = function (rho, crystal, C, Cr, Ni, Al) {
+    if (!this.mat.alloy_class && Cr >= 20 && Ni >= 4 && Ni <= 10.5 && crystal === 'BCC') return 'duplex_stainless';
+    return classify.call(this, rho, crystal, C, Cr, Ni, Al);
+  };
+
+  // [UTS / HV, yield / UTS, elongation %]: typical as-welded values
+  const TYPICAL = {
+    nickel_superalloy: [3.3, 0.6, 35], aluminum: [3.3, 0.55, 12], titanium: [3.0, 0.9, 9],
+    duplex_stainless: [3.2, 0.75, 25], other: [3.2, 0.7, 20]
+  };
+
+  P._computeMechanical = function (cls, phases, FN, eq, rate, H0, k_hp, grain) {
+    const out = mechanical.call(this, cls, phases, FN, eq, rate, H0, k_hp, grain);
+    const hp = out.HV_HP_component;
+    if (cls === 'carbon_steel') {
+      // Full Maynier-Blondeau bainite equation (replaces the +323 version in index.js)
+      const { C, Si, Mn, Ni, Cr, Mo } = eq;
+      const log = Math.log10(Math.max(1, rate * 3600));
+      const M = 127 + 949 * C + 27 * Si + 12 * Mn + 8 * Ni + 16 * Cr + 21 * log;
+      const B = -323 + 185 * C + 330 * Si + 153 * Mn + 65 * Ni + 144 * Cr + 191 * Mo
+        + (89 + 53 * C - 55 * Si - 22 * Mn - 10 * Ni - 20 * Cr - 33 * Mo) * log;
+      const F = 42 + 223 * C + 53 * Si + 30 * Mn + 12.5 * Ni + 29 * Cr + 19 * Mo + (10 - 19 * Si + 4 * Cr) * log;
+      const mix = (phases.Martensite * M + phases.Bainite * B + phases['Ferrite/Pearlite'] * F) / 100;
+      const hv = clamp(Math.max(H0, mix + 0.15 * hp), 60, 850);
+      const ys = Math.max(0, 2.85 * hv - 35);
+      return { ...out, hardness_model: 'Maynier-Blondeau (full bainite term)', vickers_hardness_HV: hv,
+        yield_strength_MPa: ys, ultimate_tensile_strength_MPa: Math.max(ys, 3.2 * hv + 25),
+        elongation_pct: clamp(11500 / (hv + 90) - 12, 3, 40) };
+    }
+    if (!TYPICAL[cls]) return out;
+    const [ratio, yr, elong] = TYPICAL[cls];
+    const hv = H0 + hp, uts = ratio * hv;
+    return { ...out, hardness_model: 'estimate: base hardness + Hall-Petch', vickers_hardness_HV: hv,
+      yield_strength_MPa: yr * uts, ultimate_tensile_strength_MPa: uts, elongation_pct: elong };
+  };
+
+  P._computeDefects = function (cls, eq, phases, FN, geom, thermal, H_D, R_F) {
+    const out = defects.call(this, cls, eq, phases, FN, geom, thermal, H_D, R_F);
+    const { S, P: Ph, B, Si, Cu } = eq, Q = geom.linear_energy_kJ_mm;
+    let hot = out.hot_cracking_risk_pct, cold = out.cold_cracking_risk_pct;
+    if (hot === null) {
+      if (cls === 'nickel_superalloy') hot = 15 + 1500 * (S + Ph) + 1000 * B + 10 * Si + 8 * Q;
+      // Aluminium: sensitivity peaks near 0.8 % Si. Magnesium is not in the data.
+      else if (cls === 'aluminum') hot = 10 + 70 * Math.exp(-(((Si - 0.8) / 1.2) ** 2)) + 5 * Cu + 5 * Q;
+      else if (cls === 'titanium') hot = 5 + 1000 * S + 3 * Q;
+      else if (cls === 'duplex_stainless') hot = 10 + 900 * S + 600 * Ph;
+      else hot = 1600 * (S + Ph) + 8 * Q;
+      hot = clamp(hot);
+    }
+    if (cold === null) {
+      if (['austenitic_stainless', 'aluminum', 'nickel_superalloy'].includes(cls)) cold = 0;
+      else if (cls === 'titanium') cold = clamp(8 * H_D);
+      else if (cls === 'duplex_stainless') cold = clamp(10 + 5 * H_D);
+      else cold = clamp((eq.P_cm + H_D / 60 + R_F / 40000 - 0.22) * 280);
+    }
+    const lof = out.lack_of_fusion_risk_pct;
+    return { ...out, hot_cracking_risk_pct: hot, cold_cracking_risk_pct: cold,
+      overall_weld_quality_index: clamp(100 - (0.35 * hot + 0.45 * cold + 0.2 * lof)), note: null };
+  };
+}
+
+function family(c) {
+  return c.Al > 50 ? 'al' : c.Ti > 50 ? 'ti' : c.Ni > 40 ? 'ni' : c.Cr >= 10.5 ? 'stainless' : 'steel';
+}
+// Rough fallbacks per alloy family: UTS/HV ratio, yield/UTS ratio, elongation (%)
+const RULES = { steel: [3.2, .8, 20], stainless: [3.5, .45, 35], ni: [3.6, .5, 30], al: [3.3, .6, 12], ti: [3.1, .9, 10] };
+const known = x => x !== null && x !== undefined && Number.isFinite(Number(x));
+
+function run(inputs) {
+  const base = all()[chosen.base], feed = all()[chosen.feed];
+  const first = new DynamicICMEWeldPredictor(base).predict(inputs);
+  const d = Number(first.bead_and_dilution_geometry.dilution_pct) / 100;
+  const metal = { ...mix(base, feed, d), name: 'Weld metal' };
+  let weld = new DynamicICMEWeldPredictor(metal).predict(inputs);
+  // Mixed dissimilar steels can fall outside the model's classes; assign the nearest one and say so
+  let forced = false;
+  const steelLike = !['al', 'ti', 'ni'].includes(family(metal.comp));
+  if (weld.material_summary.alloy_class === 'other' && steelLike) {
+    metal.alloy_class = metal.crystal_structure === 'FCC' && metal.comp.Ni >= 7 ? 'austenitic_stainless' : 'carbon_steel';
+    weld = new DynamicICMEWeldPredictor(metal).predict(inputs);
+    forced = true;
+  }
+  const c = metal.comp, n = k => c[k] || 0, fam = family(c), [ratio, yr, assumed] = RULES[fam];
+  const m = weld.mechanical_properties, r = weld.defect_and_cracking_risks, est = [];
+  const elong = known(m.elongation_pct) ? Number(m.elongation_pct) : assumed;
+  // The model scores 100 minus lack of fusion when it checks no cracking at all, which is misleading
+  const quality = known(r.hot_cracking_risk_pct) || known(r.cold_cracking_risk_pct) ? r.overall_weld_quality_index : null;
+  const pickValue = (model, fallback, label) => {
+    if (known(model)) return Number(model);
+    est.push(label);
+    return fallback;
+  };
+  const hv = pickValue(m.vickers_hardness_HV, metal.H0, 'hardness');
+  const uts = pickValue(m.ultimate_tensile_strength_MPa, ratio * hv, 'tensile strength');
+  const ys = Math.min(pickValue(m.yield_strength_MPa, yr * uts, 'yield strength'), uts);
+
+  const level = (x, lo, hi) => x < lo ? 'low' : x <= hi ? 'medium' : 'high';
+  let hot = 'No simple index; test needed', cold = 'Usually not a concern';
+  if (fam === 'steel') {
+    const ucs = 230 * Math.max(n('C'), .08) + 190 * n('S') + 75 * n('P') + 45 * n('Nb') - 12.3 * n('Si') - 5.4 * n('Mn') - 1;
+    const ce = n('C') + n('Mn') / 6 + (n('Cr') + n('Mo') + n('V')) / 5 + (n('Ni') + n('Cu')) / 15;
+    hot = `UCS ${ucs.toFixed(0)} (${level(ucs, 10, 30)})`;
+    cold = `CE ${ce.toFixed(2)} (${level(ce, .4, .6)})`;
+  } else if (fam === 'stainless') {
+    const q = (n('Cr') + n('Mo') + .7 * n('Nb')) / (n('Ni') + 35 * n('C') + 20 * n('N') + .25 * n('Cu'));
+    hot = `Cr/Ni eq. ${q.toFixed(2)} (${q >= 1.5 ? 'low' : 'higher'})`;
+    cold = c.Ni > 5 ? 'Usually not a concern' : 'Possible; control hydrogen';
+  }
+  return {
+    first, weld, metal, fam, est, hv, uts, ys, elong, d, quality, forced, fromModel: known(m.elongation_pct),
+    hot: known(r.hot_cracking_risk_pct) ? `${r.hot_cracking_risk_pct} %` : hot,
+    cold: known(r.cold_cracking_risk_pct) ? `${r.cold_cracking_risk_pct} %` : cold
+  };
+}
+
 $('form').onsubmit = e => {
   e.preventDefault();
   $('msg').textContent = '';
@@ -275,37 +399,57 @@ $('form').onsubmit = e => {
     }
     v[id] = n;
   }
-  const inputs = {
-    current_A: v.current, voltage_V: v.voltage, travel_speed_mm_s: v.speed,
-    wire_feed_mm_s: v.wfs, wire_diameter_mm: v.wire, plate_thickness_mm: v.thick,
-    preheat_temp_C: v.preheat, efficiency: v.eff, gas_flow_L_min: v.gas
-  };
+  if (v.vmin > v.vmax) return $('msg').textContent = 'Minimum voltage cannot be higher than maximum voltage.';
   if (!DynamicICMEWeldPredictor) return $('msg').textContent = 'The calculation file index.js is not loaded.';
   try {
-    const base = all()[chosen.base], feed = all()[chosen.feed];
-    const first = new DynamicICMEWeldPredictor(base).predict(inputs);
-    const dil = Number(first.bead_and_dilution_geometry.dilution_pct) / 100;
-    const weld = new DynamicICMEWeldPredictor({ ...mix(base, feed, dil), name: 'Weld metal' }).predict(inputs);
-    render(first, weld, v);
+    const runs = [v.vmin, (v.vmin + v.vmax) / 2, v.vmax].map(volt => ({ volt, ...run({
+      current_A: v.current, voltage_V: volt, travel_speed_mm_s: v.speed,
+      wire_feed_mm_s: v.wfs, wire_diameter_mm: v.wire, plate_thickness_mm: v.thick,
+      preheat_temp_C: v.preheat, efficiency: v.eff, gas_flow_L_min: v.gas
+    }) }));
+    render(runs, v);
   } catch (err) {
     console.error(err);
     $('msg').textContent = 'The calculation failed. Check that both materials have every property the model needs.';
   }
 };
 
-function render(first, weld, v) {
-  const t = first.thermal_and_cooling_regime, g = first.bead_and_dilution_geometry;
-  const m = weld.mechanical_properties, r = weld.defect_and_cracking_risks;
-  const f = (x, unit) => x === null || x === undefined ? 'Not available' : `${x} ${unit}`;
-  const heat = (v.eff * v.voltage * v.current / v.speed / 1000).toFixed(2);
+function curve(x) {
+  const E = x.metal.E * 1000, ey = x.ys / E, eu = Math.max(x.elong / 100, ey * 2);
+  const pts = [[0, 0]];
+  for (let i = 0; i <= 30; i++) pts.push([ey + (eu - ey) * i / 30, x.ys + (x.uts - x.ys) * Math.sqrt(i / 30)]);
+  const top = x.uts * 1.15, X = s => 60 + 500 * s / eu, Y = s => 260 - 240 * s / top;
+  const ticks = [0, .25, .5, .75, 1].map(f => `<text x="${X(eu * f)}" y="278" text-anchor="middle">${(eu * f * 100).toFixed(0)}</text><text x="52" y="${Y(top * f) + 4}" text-anchor="end">${(top * f).toFixed(0)}</text>`).join('');
+  const box = el('div');
+  box.style.gridColumn = '1 / -1';
+  box.innerHTML = `<h3>Estimated stress–strain curve</h3><svg viewBox="0 0 580 300" role="img" aria-label="Stress strain curve" style="width:100%;font-size:11px"><path d="M60 20V260H560" fill="none" stroke="#5b6775"/><polyline fill="none" stroke="#1f6fb2" stroke-width="2.5" points="${pts.map(([s, t]) => `${X(s)},${Y(t)}`).join(' ')}"/>${ticks}<text x="310" y="296" text-anchor="middle">Strain (%)</text><text transform="translate(12 140) rotate(-90)" text-anchor="middle">Stress (MPa)</text></svg><p class="note">Illustrative shape up to peak stress, built from yield, tensile strength, stiffness and ${x.fromModel ? 'the model’s' : 'an assumed'} ${x.elong}% elongation. It is not a test result.</p>`;
+  return box;
+}
+
+function render(runs, v) {
+  const span = (get, unit = '', dp = 1) => {
+    const a = runs.map(get);
+    if (!a.every(known)) return 'Not available';
+    const lo = Math.min(...a).toFixed(dp), hi = Math.max(...a).toFixed(dp);
+    return `${lo === hi ? lo : `${lo} to ${hi}`} ${unit}`.trim();
+  };
+  const words = get => [...new Set(runs.map(get))].join(' to ');
+  const mid = runs[1], g = k => x => x.first.bead_and_dilution_geometry[k], t = k => x => x.weld.thermal_and_cooling_regime[k];
+  const listed = Object.keys(mid.metal.comp);
+  const rest = x => Math.max(0, 100 - listed.reduce((s, k) => s + x.metal.comp[k], 0));
+  const comp = listed.filter(k => mid.metal.comp[k] >= .005).sort((a, b) => mid.metal.comp[b] - mid.metal.comp[a])
+    .map(k => [k, span(x => x.metal.comp[k], '%', 2)]);
+  comp.unshift([['steel', 'stainless'].includes(mid.fam) ? 'Balance (mainly Fe)' : 'Balance (unlisted elements)', span(rest, '%', 2)]);
   const groups = [
-    ['Overall', [['Quality index', f(r.overall_weld_quality_index, '/ 100')], ['Heat input', f(heat, 'kJ/mm')]]],
-    ['Thermal history', [['Cooling time t8/5', f(t.cooling_time_t_8_5_s, 's')], ['Cooling rate', f(t.cooling_rate_K_s, 'K/s')], ['Heat flow regime', t.thermal_regime.split(' ')[0]]]],
-    ['Bead profile', [['Width', f(g.bead_width_mm, 'mm')], ['Penetration depth', f(g.penetration_depth_mm, 'mm')], ['Base dilution', f(g.dilution_pct, '%')]]],
-    ['Weld metal properties', [['Vickers hardness', f(m.vickers_hardness_HV, 'HV')], ['Yield strength', f(m.yield_strength_MPa, 'MPa')], ['Ultimate tensile strength', f(m.ultimate_tensile_strength_MPa, 'MPa')]]],
-    ['Defect risks', [['Solidification cracking', f(r.hot_cracking_risk_pct, '%')], ['Hydrogen cold cracking', f(r.cold_cracking_risk_pct, '%')], ['Lack of fusion', f(first.defect_and_cracking_risks.lack_of_fusion_risk_pct, '%')]]]
+    ['Overall', [['Quality index', span(x => x.quality, '/ 100')], ['Heat input', span(x => v.eff * x.volt * v.current / v.speed / 1000, 'kJ/mm', 2)]]],
+    ['Thermal history', [['Cooling time t8/5', span(t('cooling_time_t_8_5_s'), 's')], ['Cooling rate', span(t('cooling_rate_K_s'), 'K/s')]]],
+    ['Bead profile', [['Width', span(g('bead_width_mm'), 'mm', 2)], ['Penetration depth', span(g('penetration_depth_mm'), 'mm', 2)], ['Base dilution', span(g('dilution_pct'), '%')]]],
+    ['Weld metal properties', [['Vickers hardness', span(x => x.hv, 'HV', 0)], ['Yield strength', span(x => x.ys, 'MPa', 0)], ['Ultimate tensile strength', span(x => x.uts, 'MPa', 0)], ['Elongation', span(x => x.elong, '%')]]],
+    ['Defect risks', [['Solidification cracking', words(x => x.hot)], ['Hydrogen cold cracking', words(x => x.cold)], ['Lack of fusion', span(x => x.first.defect_and_cracking_risks.lack_of_fusion_risk_pct, '%')]]],
+    ['Weld composition (weight %)', comp]
   ];
-  $('summary').textContent = `${all()[chosen.feed].name} deposited on ${all()[chosen.base].name}. Estimates only; confirm with weld trials.`;
+  const est = [...new Set(runs.flatMap(x => x.est))];
+  $('summary').textContent = `Results for ${v.vmin} to ${v.vmax} V.` + (est.length ? ` Rough estimates from handbook rules, not your model: ${est.join(', ')}.` : '') + (runs.some(x => x.forced) ? ' This mix is outside the model’s alloy types, so the nearest steel type was used.' : '') + (runs.some(x => !['carbon_steel', 'austenitic_stainless'].includes(x.weld.material_summary.alloy_class)) ? ' Strength and cracking values for this alloy type are uncalibrated estimates.' : '') + ' Confirm with weld trials.';
   $('results').replaceChildren(...groups.map(([title, rows]) => {
     const box = el('div'), dl = el('dl');
     box.append(el('h3', { textContent: title }), dl);
@@ -315,7 +459,7 @@ function render(first, weld, v) {
       dl.append(row);
     });
     return box;
-  }));
+  }), curve(mid));
 }
 
 combo('feed', 'Feed material');
@@ -324,6 +468,7 @@ combo('base', 'Base material');
 async function useModel(url) {
   ({ DynamicICMEWeldPredictor } = await import(url));
   if (!DynamicICMEWeldPredictor) throw new Error('DynamicICMEWeldPredictor not found');
+  extendModel(DynamicICMEWeldPredictor);
 }
 const missing = [];
 try {
