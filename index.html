@@ -1,318 +1,354 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>JOAN OF ARC welding</title>
-  <!-- Google Fonts: Casual headline font + Cursive font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Comfortaa:wght@700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg-pale-yellow: #fbf8e8;
-      --card-pale-yellow: #f4efd5;
-      --text-dark-green: #143621;
-      --text-muted-green: #295636;
-      --accent-pink: #e6396f;
-      --accent-pink-hover: #cf2257;
-      --border-green: #d1dcce;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: 'Comfortaa', cursive, sans-serif;
-      background-color: var(--bg-pale-yellow);
-      color: var(--text-dark-green);
-      margin: 0;
-      padding: 30px;
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
-      min-height: 100vh;
-    }
-
-    header {
-      display: flex;
-      align-items: baseline;
-      gap: 12px;
-      border-bottom: 2px dashed var(--accent-pink);
-      padding-bottom: 12px;
-    }
-
-    .brand-main {
-      font-family: 'Comfortaa', cursive, sans-serif;
-      font-size: 32px;
-      font-weight: 700;
-      color: var(--text-dark-green);
-      letter-spacing: -0.5px;
-    }
-
-    .brand-sub {
-      font-family: 'Caveat', cursive;
-      font-size: 38px;
-      color: var(--accent-pink);
-      transform: rotate(-3deg);
-      display: inline-block;
-    }
-
-    .dashboard {
-      display: flex;
-      gap: 24px;
-      flex-wrap: wrap;
-    }
-
-    .panel {
-      background: var(--card-pale-yellow);
-      padding: 24px;
-      border-radius: 12px;
-      border: 1.5px solid var(--border-green);
-      box-shadow: 0 4px 14px rgba(20, 54, 33, 0.06);
-    }
-
-    .controls {
-      flex: 1;
-      min-width: 320px;
-      max-width: 420px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    .results {
-      flex: 2;
-      min-width: 360px;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    h2 {
-      margin: 0 0 8px 0;
-      font-size: 20px;
-      color: var(--text-dark-green);
-    }
-
-    h3 {
-      margin: 0 0 10px 0;
-      font-size: 15px;
-      color: var(--accent-pink);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    label {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-muted-green);
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 6px;
-    }
-
-    select, input[type="range"] {
-      width: 100%;
-    }
-
-    select {
-      font-family: inherit;
-      padding: 10px;
-      border-radius: 6px;
-      border: 1.5px solid var(--border-green);
-      background: var(--bg-pale-yellow);
-      color: var(--text-dark-green);
-      font-weight: bold;
-    }
-
-    input[type="range"] {
-      accent-color: var(--accent-pink);
-      cursor: pointer;
-    }
-
-    .metric-value {
-      color: var(--accent-pink);
-      font-weight: bold;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-    }
-
-    .card {
-      background: var(--bg-pale-yellow);
-      padding: 16px;
-      border-radius: 8px;
-      border: 1px solid var(--border-green);
-      box-shadow: 0 2px 6px rgba(20, 54, 33, 0.04);
-    }
-
-    .card p {
-      margin: 6px 0;
-      font-size: 13px;
-      display: flex;
-      justify-content: space-between;
-      color: var(--text-dark-green);
-    }
-
-    .card span {
-      font-weight: bold;
-      color: var(--accent-pink);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joan of Arc Welding | Weld quality prediction</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#17202b;--mute:#5b6775;--bg:#eef1f4;--panel:#fff;--line:#d5dbe2;--navy:#14283f;--arc:#1f6fb2;--bad:#a8322d}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 'IBM Plex Sans',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:18px 32px;border-bottom:3px solid var(--arc)}
+h1{font:500 24px 'IBM Plex Serif',Georgia,serif;margin:0}
+header p{margin:2px 0 0;color:#b9c7d8}
+main{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:24px;padding:24px 32px;align-items:start}
+section{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:20px}
+h2{font:500 17px 'IBM Plex Serif',Georgia,serif;margin:0 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h2+h2,.gap{margin-top:24px}
+label{display:block;font-weight:500;margin-bottom:4px}
+input,select{width:100%;font:inherit;color:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:3px;background:#fff}
+input:focus,select:focus,button:focus-visible,li:focus{outline:2px solid var(--arc);outline-offset:1px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.unit{display:flex}
+.unit input{border-radius:3px 0 0 3px;min-width:0}
+.unit span{padding:8px 10px;border:1px solid var(--line);border-left:0;background:var(--bg);color:var(--mute);white-space:nowrap;border-radius:0 3px 3px 0}
+.combo{position:relative;margin-bottom:14px}
+.combo ul{position:absolute;z-index:5;left:0;right:0;margin:2px 0 0;padding:0;list-style:none;max-height:240px;overflow:auto;background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(20,40,63,.15)}
+.combo li{padding:8px 10px;cursor:pointer}
+.combo li:hover,.combo li.active{background:#e6eff8}
+.combo li.add{border-top:1px solid var(--line);color:var(--arc);font-weight:600}
+button{font:600 14px 'IBM Plex Sans',system-ui,sans-serif;padding:10px 18px;border-radius:3px;border:1px solid var(--arc);background:var(--arc);color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:var(--arc)}
+.msg{color:var(--bad);margin:10px 0 0;min-height:1.5em}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+h3{font-size:14px;margin:0 0 4px;color:var(--navy)}
+dl{margin:0}
+dl div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--mute)}
+dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+dialog{width:min(720px,94vw);max-height:90vh;border:0;border-radius:4px;padding:24px;color:var(--ink)}
+dialog::backdrop{background:rgba(20,40,63,.55)}
+fieldset{border:0;padding:0;margin:18px 0 0}
+legend{font-weight:600;margin-bottom:8px}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+.note{color:var(--mute);font-size:13px}
+@media(max-width:820px){main{grid-template-columns:1fr;padding:16px}header{padding:16px}}
+</style>
 </head>
 <body>
+<header>
+  <h1>Joan of Arc Welding</h1>
+  <p>Weld quality prediction from materials and process parameters</p>
+</header>
 
-  <header>
-    <span class="brand-main">JOAN OF ARC</span>
-    <span class="brand-sub">welding</span>
-  </header>
+<main>
+<form id="form" novalidate>
+<section>
+  <h2>Materials</h2>
+  <div class="combo" id="feed"></div>
+  <div class="combo" id="base"></div>
+  <h2 class="gap">Process parameters</h2>
+  <div class="fields" id="params"></div>
+  <p class="msg" id="msg" role="alert"></p>
+  <div id="loader" hidden><label for="files">Select open_alloys.json and index.js</label><input id="files" type="file" accept=".json,.js" multiple><p></p></div>
+  <button type="submit">Predict weld quality</button>
+</section>
+</form>
 
-  <div class="dashboard">
-    <!-- Controls Panel -->
-    <div class="panel controls">
-      <h2>Process Parameters</h2>
-      <div>
-        <label for="alloy-select">Alloy System</label>
-        <select id="alloy-select"></select>
-      </div>
-      <div>
-        <label>Current: <span id="val-current" class="metric-value">200 A</span></label>
-        <input id="input-current" type="range" min="80" max="350" value="200" step="5">
-      </div>
-      <div>
-        <label>Voltage: <span id="val-voltage" class="metric-value">26 V</span></label>
-        <input id="input-voltage" type="range" min="15" max="35" value="26" step="0.5">
-      </div>
-      <div>
-        <label>Travel Speed: <span id="val-speed" class="metric-value">5 mm/s</span></label>
-        <input id="input-speed" type="range" min="1" max="15" value="5" step="0.5">
-      </div>
-      <div>
-        <label>Wire Feed Speed: <span id="val-wfs" class="metric-value">80 mm/s</span></label>
-        <input id="input-wfs" type="range" min="30" max="200" value="80" step="5">
-      </div>
-      <div>
-        <label>Plate Thickness: <span id="val-thick" class="metric-value">10 mm</span></label>
-        <input id="input-thick" type="range" min="1" max="30" value="10" step="1">
-      </div>
+<section>
+  <h2>Prediction results</h2>
+  <p class="note" id="summary">Choose both materials, enter all values, then select “Predict weld quality”.</p>
+  <div class="groups" id="results"></div>
+</section>
+</main>
+
+<dialog id="dlg">
+  <form id="custom" method="dialog">
+    <h2 id="dlgTitle"></h2>
+    <div class="fields">
+      <div><label for="cName">Material name</label><input id="cName" required></div>
+      <div><label for="cRef">Similar material (sets the field list)</label><select id="cRef"></select></div>
     </div>
-
-    <!-- Output Panel -->
-    <div class="panel results">
-      <h2>Prediction Dashboard</h2>
-      <div class="grid">
-        <div class="card">
-          <h3>Thermal History</h3>
-          <p>Cooling Time (t8/5): <span id="out-t85">--</span></p>
-          <p>Cooling Rate: <span id="out-cr">--</span></p>
-          <p>Heat Flow Regime: <span id="out-regime">--</span></p>
-        </div>
-        <div class="card">
-          <h3>Bead Profile</h3>
-          <p>Width: <span id="out-bw">--</span></p>
-          <p>Penetration Depth: <span id="out-pen">--</span></p>
-          <p>Base Dilution: <span id="out-dil">--</span></p>
-        </div>
-        <div class="card">
-          <h3>Mechanical State</h3>
-          <p>Vickers Hardness: <span id="out-hv">--</span></p>
-          <p>Yield Strength: <span id="out-ys">--</span></p>
-          <p>Ultimate Tensile: <span id="out-uts">--</span></p>
-        </div>
-        <div class="card">
-          <h3>Integrity & Defects</h3>
-          <p>Solidification Crack: <span id="out-hot">--</span></p>
-          <p>Hydrogen Cold Crack: <span id="out-cold">--</span></p>
-          <p>Lack of Fusion Risk: <span id="out-lof">--</span></p>
-          <p>Quality Score: <span id="out-qual">--</span></p>
-        </div>
-      </div>
+    <p class="note">Enter values from the material’s test certificate or datasheet, using the units shown in each field name. Enter 0 for elements that are absent.</p>
+    <div id="cFields"></div>
+    <div class="actions">
+      <button type="button" class="ghost" id="cCopy">Copy values from similar material</button>
+      <button type="button" class="ghost" id="cCancel">Cancel</button>
+      <button type="submit">Save material</button>
     </div>
-  </div>
+  </form>
+</dialog>
 
-  <script type="module">
-    import { DynamicICMEWeldPredictor } from './index.js';
+<script type="module">
+let DynamicICMEWeldPredictor;
 
-    let database = {};
-    let predictor = null;
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 
-    async function init() {
-      const res = await fetch('./open_alloys.json');
-      database = await res.json();
+// [id, label, unit, allow zero]
+const PARAMS = [
+  ['current','Current','A'], ['voltage','Arc voltage','V'],
+  ['speed','Travel speed','mm/s'], ['wfs','Wire feed rate','mm/s'],
+  ['wire','Feed wire diameter','mm'], ['thick','Base plate thickness','mm'],
+  ['gas','Shielding gas flow rate','L/min',true], ['preheat','Preheat temperature','°C',true],
+  ['eff','Arc efficiency (0 to 1)','–']
+];
+PARAMS.forEach(([id, label, unit]) => {
+  const d = el('div');
+  d.innerHTML = `<label for="p-${id}">${label}</label><div class="unit"><input id="p-${id}" type="number" step="any" inputmode="decimal"><span>${unit}</span></div>`;
+  $('params').append(d);
+});
 
-      const select = document.getElementById('alloy-select');
-      Object.keys(database).forEach(key => {
-        const opt = document.createElement('option');
-        opt.value = key;
-        opt.textContent = database[key].name;
-        select.appendChild(opt);
-      });
+let db = {};
+const custom = {};
+const chosen = { feed: null, base: null };
+const all = () => ({ ...db, ...custom });
+// Role comes from a "role" field, or from "(Feed)" / "(Base)" in the name; otherwise both lists
+const roleOf = m => m.role || m.name.match(/\((Feed|Base)\)/i)?.[1].toLowerCase();
+const listFor = role => Object.entries(all()).filter(([, m]) => !roleOf(m) || roleOf(m) === role);
+const LABELS = {
+  density: 'Density (kg/m³)', k: 'Thermal conductivity (W/m·K)', cp: 'Specific heat (J/kg·K)',
+  Tm: 'Melting temperature (K)', latent_heat_fusion: 'Latent heat of fusion (J/kg)',
+  E: 'Young’s modulus (GPa)', H0: 'Base hardness H0 (HV)', k_hp: 'Hall-Petch coefficient (database units)',
+  crystal_structure: 'Crystal structure'
+};
 
-      select.value = 'S355_Steel';
-      predictor = new DynamicICMEWeldPredictor(database[select.value]);
+function combo(role, title) {
+  const box = $(role);
+  box.innerHTML = `<label for="q-${role}">${title}</label><input id="q-${role}" role="combobox" aria-expanded="false" aria-controls="l-${role}" autocomplete="off" placeholder="Type to search"><ul id="l-${role}" role="listbox" hidden></ul>`;
+  const input = box.querySelector('input'), list = box.querySelector('ul');
+  let items = [], active = 0;
 
-      select.addEventListener('change', (e) => {
-        predictor = new DynamicICMEWeldPredictor(database[e.target.value]);
-        runSim();
-      });
+  const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); };
+  const mark = () => [...list.children].forEach((li, i) => li.classList.toggle('active', i === active));
+  const pick = item => {
+    close();
+    if (item.key === null) return openDialog(role, input.value);
+    chosen[role] = item.key;
+    input.value = all()[item.key].name;
+    clearResults();
+  };
+  const show = text => {
+    const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+    items = listFor(role)
+      .filter(([k, m]) => words.every(w => `${k} ${m.name}`.toLowerCase().includes(w)))
+      .map(([key, m]) => ({ key, label: m.name }));
+    items.push({ key: null, label: '+ Add your own material' });
+    active = 0;
+    list.replaceChildren(...items.map(item => {
+      const li = el('li', { textContent: item.label, role: 'option', className: item.key === null ? 'add' : '' });
+      li.onmousedown = e => { e.preventDefault(); pick(item); };
+      return li;
+    }));
+    mark();
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+  };
 
-      ['current', 'voltage', 'speed', 'wfs', 'thick'].forEach(id => {
-        document.getElementById(`input-${id}`).addEventListener('input', runSim);
-      });
-
-      runSim();
+  input.onfocus = () => show('');
+  input.oninput = () => { chosen[role] = null; clearResults(); show(input.value); };
+  input.onblur = close;
+  input.onkeydown = e => {
+    if (e.key === 'Escape') return close();
+    if (list.hidden) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      active = (active + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      mark();
+      list.children[active].scrollIntoView({ block: 'nearest' });
     }
+    if (e.key === 'Enter') { e.preventDefault(); pick(items[active]); }
+  };
+}
 
-    function runSim() {
-      if (!predictor) return;
+/* Custom material: the form is built from the database's own structure,
+   so a new material has the same fields the predictor already reads. */
+let dlgRole;
+function leaves(obj, path = []) {
+  return Object.entries(obj).flatMap(([k, v]) =>
+    isObj(v) ? leaves(v, [...path, k]) : [{ path: [...path, k], value: v }]);
+}
+function buildFields() {
+  const ref = all()[$('cRef').value];
+  const groups = {};
+  leaves(ref).filter(f => !['name', 'role'].includes(f.path.join('.'))).forEach(f => {
+    const g = f.path.length > 1 ? f.path.slice(0, -1).join(' / ') : 'General properties';
+    (groups[g] ||= []).push(f);
+  });
+  $('cFields').replaceChildren(...Object.entries(groups).map(([g, fields]) => {
+    const set = el('fieldset'), grid = el('div', { className: 'fields' });
+    set.append(el('legend', { textContent: g === 'comp' ? 'Composition (weight %)' : g }), grid);
+    fields.forEach(f => {
+      const wrap = el('div'), label = el('label', { textContent: LABELS[f.path.join('.')] || f.path.at(-1) });
+      const type = typeof f.value;
+      const isCrystal = f.path.at(-1) === 'crystal_structure';
+      const input = isCrystal ? el('select') : el('input', { type: type === 'number' ? 'number' : 'text', required: true });
+      if (isCrystal) input.append(...['BCC', 'FCC', 'HCP'].map(x => el('option', { value: x, textContent: x })));
+      if (type === 'number') input.step = 'any';
+      else input.value = Array.isArray(f.value) ? JSON.stringify(f.value) : String(f.value);
+      input.field = f;
+      label.append(input);
+      wrap.append(label);
+      grid.append(wrap);
+    });
+    return set;
+  }));
+}
+function openDialog(role, typed) {
+  if (!Object.keys(db).length) return $('msg').textContent = 'Load open_alloys.json before adding a material.';
+  dlgRole = role;
+  $('custom').reset();
+  $('dlgTitle').textContent = `Add your own ${role} material`;
+  $('cName').value = typed;
+  $('cRef').replaceChildren(...Object.entries(db).map(([k, m]) => el('option', { value: k, textContent: m.name })));
+  buildFields();
+  $('dlg').showModal();
+}
+$('cRef').onchange = buildFields;
+$('cCopy').onclick = () => $('cFields').querySelectorAll('input').forEach(i => {
+  if (i.type === 'number') i.value = i.field.value;
+});
+$('cCancel').onclick = () => $('dlg').close();
+$('custom').onsubmit = e => {
+  const material = { name: $('cName').value.trim(), role: dlgRole };
+  try {
+    $('cFields').querySelectorAll('input, select').forEach(i => {
+      const { path, value } = i.field;
+      let node = material;
+      path.slice(0, -1).forEach(k => node = node[k] ||= {});
+      node[path.at(-1)] = typeof value === 'number' ? Number(i.value)
+        : typeof value === 'string' ? i.value : JSON.parse(i.value);
+    });
+  } catch {
+    e.preventDefault();
+    alert('One list or true/false field has an invalid format. Keep the same format as the original text.');
+    return;
+  }
+  const key = `custom_${Date.now()}`;
+  custom[key] = material;
+  chosen[dlgRole] = key;
+  $(`q-${dlgRole}`).value = material.name;
+  clearResults();
+};
 
-      const I = parseFloat(document.getElementById('input-current').value);
-      const V = parseFloat(document.getElementById('input-voltage').value);
-      const S = parseFloat(document.getElementById('input-speed').value);
-      const WFS = parseFloat(document.getElementById('input-wfs').value);
-      const d = parseFloat(document.getElementById('input-thick').value);
+/* Weld metal = base and feed mixed by dilution (rule of mixtures) */
+function mix(base, feed, d, inComposition = false) {
+  const out = {};
+  new Set([...Object.keys(base), ...Object.keys(feed)]).forEach(k => {
+    let b = base[k], f = feed[k];
+    if (inComposition) { b ??= 0; f ??= 0; }
+    if (isObj(b) || isObj(f)) out[k] = mix(b || {}, f || {}, d, inComposition || /comp|chem/i.test(k));
+    else if (typeof b === 'number' && typeof f === 'number') out[k] = d * b + (1 - d) * f;
+    else out[k] = d > 0.5 ? (b ?? f) : (f ?? b); // text fields follow the larger share
+  });
+  return out;
+}
 
-      document.getElementById('val-current').textContent = `${I} A`;
-      document.getElementById('val-voltage').textContent = `${V} V`;
-      document.getElementById('val-speed').textContent = `${S} mm/s`;
-      document.getElementById('val-wfs').textContent = `${WFS} mm/s`;
-      document.getElementById('val-thick').textContent = `${d} mm`;
+function clearResults() {
+  $('results').replaceChildren();
+  $('summary').textContent = 'Inputs changed. Select “Predict weld quality” to see results.';
+}
+$('params').oninput = clearResults;
 
-      const out = predictor.predict({
-        current_A: I,
-        voltage_V: V,
-        travel_speed_mm_s: S,
-        wire_feed_mm_s: WFS,
-        wire_diameter_mm: 1.2,
-        plate_thickness_mm: d,
-        preheat_temp_C: 25.0,
-        efficiency: 0.8
-      });
-
-      document.getElementById('out-t85').textContent = `${out.thermal_and_cooling_regime.cooling_time_t_8_5_s} s`;
-      document.getElementById('out-cr').textContent = `${out.thermal_and_cooling_regime.cooling_rate_K_s} K/s`;
-      document.getElementById('out-regime').textContent = out.thermal_and_cooling_regime.thermal_regime.split(' ')[0];
-
-      document.getElementById('out-bw').textContent = `${out.bead_and_dilution_geometry.bead_width_mm} mm`;
-      document.getElementById('out-pen').textContent = `${out.bead_and_dilution_geometry.penetration_depth_mm} mm`;
-      document.getElementById('out-dil').textContent = `${out.bead_and_dilution_geometry.dilution_pct}%`;
-
-      document.getElementById('out-hv').textContent = out.mechanical_properties.vickers_hardness_HV ? `${out.mechanical_properties.vickers_hardness_HV} HV` : 'N/A';
-      document.getElementById('out-ys').textContent = out.mechanical_properties.yield_strength_MPa ? `${out.mechanical_properties.yield_strength_MPa} MPa` : 'N/A';
-      document.getElementById('out-uts').textContent = out.mechanical_properties.ultimate_tensile_strength_MPa ? `${out.mechanical_properties.ultimate_tensile_strength_MPa} MPa` : 'N/A';
-
-      document.getElementById('out-hot').textContent = out.defect_and_cracking_risks.hot_cracking_risk_pct !== null ? `${out.defect_and_cracking_risks.hot_cracking_risk_pct}%` : 'N/A';
-      document.getElementById('out-cold').textContent = out.defect_and_cracking_risks.cold_cracking_risk_pct !== null ? `${out.defect_and_cracking_risks.cold_cracking_risk_pct}%` : 'N/A';
-      document.getElementById('out-lof').textContent = `${out.defect_and_cracking_risks.lack_of_fusion_risk_pct}%`;
-      document.getElementById('out-qual').textContent = `${out.defect_and_cracking_risks.overall_weld_quality_index} / 100`;
+$('form').onsubmit = e => {
+  e.preventDefault();
+  $('msg').textContent = '';
+  if (!chosen.feed || !chosen.base) return $('msg').textContent = 'Choose a feed material and a base material from the lists.';
+  const v = {};
+  for (const [id, label, , zeroOk] of PARAMS) {
+    const raw = $(`p-${id}`).value, n = Number(raw);
+    if (raw === '' || !Number.isFinite(n) || n < 0 || (!zeroOk && n === 0) || (id === 'eff' && n > 1)) {
+      $(`p-${id}`).focus();
+      return $('msg').textContent = `Enter a valid value for ${label.toLowerCase()}.`;
     }
+    v[id] = n;
+  }
+  const inputs = {
+    current_A: v.current, voltage_V: v.voltage, travel_speed_mm_s: v.speed,
+    wire_feed_mm_s: v.wfs, wire_diameter_mm: v.wire, plate_thickness_mm: v.thick,
+    preheat_temp_C: v.preheat, efficiency: v.eff, gas_flow_L_min: v.gas
+  };
+  if (!DynamicICMEWeldPredictor) return $('msg').textContent = 'The calculation file index.js is not loaded.';
+  try {
+    const base = all()[chosen.base], feed = all()[chosen.feed];
+    const first = new DynamicICMEWeldPredictor(base).predict(inputs);
+    const dil = Number(first.bead_and_dilution_geometry.dilution_pct) / 100;
+    const weld = new DynamicICMEWeldPredictor({ ...mix(base, feed, dil), name: 'Weld metal' }).predict(inputs);
+    render(first, weld, v);
+  } catch (err) {
+    console.error(err);
+    $('msg').textContent = 'The calculation failed. Check that both materials have every property the model needs.';
+  }
+};
 
-    init();
-  </script>
+function render(first, weld, v) {
+  const t = first.thermal_and_cooling_regime, g = first.bead_and_dilution_geometry;
+  const m = weld.mechanical_properties, r = weld.defect_and_cracking_risks;
+  const f = (x, unit) => x === null || x === undefined ? 'Not available' : `${x} ${unit}`;
+  const heat = (v.eff * v.voltage * v.current / v.speed / 1000).toFixed(2);
+  const groups = [
+    ['Overall', [['Quality index', f(r.overall_weld_quality_index, '/ 100')], ['Heat input', f(heat, 'kJ/mm')]]],
+    ['Thermal history', [['Cooling time t8/5', f(t.cooling_time_t_8_5_s, 's')], ['Cooling rate', f(t.cooling_rate_K_s, 'K/s')], ['Heat flow regime', t.thermal_regime.split(' ')[0]]]],
+    ['Bead profile', [['Width', f(g.bead_width_mm, 'mm')], ['Penetration depth', f(g.penetration_depth_mm, 'mm')], ['Base dilution', f(g.dilution_pct, '%')]]],
+    ['Weld metal properties', [['Vickers hardness', f(m.vickers_hardness_HV, 'HV')], ['Yield strength', f(m.yield_strength_MPa, 'MPa')], ['Ultimate tensile strength', f(m.ultimate_tensile_strength_MPa, 'MPa')]]],
+    ['Defect risks', [['Solidification cracking', f(r.hot_cracking_risk_pct, '%')], ['Hydrogen cold cracking', f(r.cold_cracking_risk_pct, '%')], ['Lack of fusion', f(first.defect_and_cracking_risks.lack_of_fusion_risk_pct, '%')]]]
+  ];
+  $('summary').textContent = `${all()[chosen.feed].name} deposited on ${all()[chosen.base].name}. Estimates only; confirm with weld trials.`;
+  $('results').replaceChildren(...groups.map(([title, rows]) => {
+    const box = el('div'), dl = el('dl');
+    box.append(el('h3', { textContent: title }), dl);
+    rows.forEach(([k, val]) => {
+      const row = el('div');
+      row.append(el('dt', { textContent: k }), el('dd', { textContent: val }));
+      dl.append(row);
+    });
+    return box;
+  }));
+}
+
+combo('feed', 'Feed material');
+combo('base', 'Base material');
+// Load each file separately, so the page stays usable if one is missing
+async function useModel(url) {
+  ({ DynamicICMEWeldPredictor } = await import(url));
+  if (!DynamicICMEWeldPredictor) throw new Error('DynamicICMEWeldPredictor not found');
+}
+const missing = [];
+try {
+  const res = await fetch('./open_alloys.json');
+  if (!res.ok) throw new Error(res.status);
+  db = await res.json();
+} catch { missing.push('open_alloys.json'); }
+try { await useModel('./index.js'); } catch (err) { console.error(err); missing.push('index.js'); }
+
+if (missing.length) {
+  $('msg').textContent = `Could not load ${missing.join(' and ')}. Select the missing file below.`;
+  $('loader').hidden = false;
+}
+$('files').onchange = async e => {
+  for (const file of e.target.files) {
+    try {
+      if (file.name.endsWith('.json')) db = JSON.parse(await file.text());
+      else await useModel(URL.createObjectURL(new Blob([await file.text()], { type: 'text/javascript' })));
+      $('msg').textContent = `${file.name} loaded.`;
+    } catch (err) {
+      console.error(err);
+      $('msg').textContent = `Could not read ${file.name}.`;
+    }
+  }
+};
+</script>
 </body>
 </html>
