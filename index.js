@@ -1,4 +1,4 @@
-// engine.js - Dynamic First-Principles ICME Weld Predictor Engine (ES6)
+// index.js - Dynamic ICME Weld Predictor Engine (ES6)
 
 export class MaterialDataError extends Error {
   constructor(message) {
@@ -47,7 +47,7 @@ export class DynamicICMEWeldPredictor {
     }
     const database = await response.json();
     if (!(alloyKey in database)) {
-      throw new KeyError(`Alloy key '${alloyKey}' not found in database ${jsonPath}. Available: ${Object.keys(database).join(', ')}`);
+      throw new MaterialDataError(`Alloy key '${alloyKey}' not found in database ${jsonPath}. Available: ${Object.keys(database).join(', ')}`);
     }
     return new DynamicICMEWeldPredictor(database[alloyKey]);
   }
@@ -404,23 +404,29 @@ export class DynamicICMEWeldPredictor {
       current_A,
       voltage_V,
       travel_speed_mm_s,
-      wire_feed_mm_s,
-      wire_diameter_mm,
+      wire_feed_mm_s = 0,
+      wire_diameter_mm = 0,
       plate_thickness_mm,
+      process_type = 'MIG',
+      filler_enabled = true,
       preheat_temp_C = 25.0,
-      efficiency = 0.75,
+      efficiency,
       diffusible_hydrogen_ml_100g = 2.0,
       joint_restraint_intensity_MPa = 500.0
     } = params;
 
+    const process = String(process_type).toUpperCase();
+    if (!['MIG', 'TIG'].includes(process)) throw new ProcessParameterError(`Unsupported process_type '${process_type}'. Use MIG or TIG.`);
+    const useFiller = process === 'MIG' || Boolean(filler_enabled);
     const I = Number(current_A);
     const V = Number(voltage_V);
     const v = Number(travel_speed_mm_s) / 1000.0;
-    const wfs = Number(wire_feed_mm_s) / 1000.0;
-    const d_wire = Number(wire_diameter_mm) / 1000.0;
+    const wfs = useFiller ? Number(wire_feed_mm_s) / 1000.0 : 0;
+    const d_wire = useFiller ? Number(wire_diameter_mm) / 1000.0 : 0;
     const d = Number(plate_thickness_mm) / 1000.0;
     const T0 = Number(preheat_temp_C) + 273.15;
-    const eta = Number(efficiency);
+    // Common handbook starting values; users may override them with a sourced process value.
+    const eta = Number(efficiency ?? (process === 'MIG' ? 0.80 : 0.60));
     const H_D = Number(diffusible_hydrogen_ml_100g);
     const R_F = Number(joint_restraint_intensity_MPa);
 
@@ -475,6 +481,9 @@ export class DynamicICMEWeldPredictor {
         melting_point_K: Tm
       },
       process_and_energy: {
+        process_type: process,
+        filler_mode: process === 'MIG' ? 'Consumable electrode wire' : (useFiller ? 'TIG with filler rod' : 'Autogenous TIG (no filler)'),
+        arc_efficiency_used: _r(eta, 3),
         gross_power_W: _r(geom.power_gross_W, 1),
         net_power_W: _r(geom.power_net_W, 1),
         linear_energy_kJ_mm: _r(geom.linear_energy_kJ_mm, 4),
